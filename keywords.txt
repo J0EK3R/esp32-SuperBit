@@ -1,0 +1,32 @@
+#######################################
+# Syntax Coloring Map esp32-SuperBit
+#######################################
+
+#######################################
+# Datatypes (KEYWORD1)
+#######################################
+
+SuperBit                       KEYWORD1
+SuperBit_DCMotor               KEYWORD1
+
+#######################################
+# Methods and Functions (KEYWORD2)
+#######################################
+begin                          KEYWORD2
+getMotor                       KEYWORD2
+setPWM                         KEYWORD2
+setPin                         KEYWORD2
+run                            KEYWORD2
+setSpeed                       KEYWORD2
+
+#######################################
+# Structures (KEYWORD3)
+#######################################
+
+#######################################
+# Constants (LITERAL1)
+#######################################
+M1                             LITERAL1
+M2                             LITERAL1
+M3                             LITERAL1
+M4                             LITERAL1
