@@ -20,31 +20,23 @@ void setup() {
 
 void loop() {
   Serial.println("Forward");
-  DCMotor_1->setSpeed(200);
-  DCMotor_1->run(FORWARD);
-  DCMotor_2->setSpeed(200);
-  DCMotor_2->run(FORWARD);
-  DCMotor_3->setSpeed(200);
-  DCMotor_3->run(FORWARD);
-  DCMotor_4->setSpeed(200);
-  DCMotor_4->run(FORWARD);
+  DCMotor_1->setSpeed(1);
+  DCMotor_2->setSpeed(1);
+  DCMotor_3->setSpeed(1);
+  DCMotor_4->setSpeed(1);
   delay(4000);
 
   Serial.println("Backward");
-  DCMotor_1->setSpeed(100);
-  DCMotor_1->run(BACKWARD);
-  DCMotor_2->setSpeed(100);
-  DCMotor_2->run(BACKWARD);
-  DCMotor_3->setSpeed(100);
-  DCMotor_3->run(BACKWARD);
-  DCMotor_4->setSpeed(100);
-  DCMotor_4->run(BACKWARD);
+  DCMotor_1->setSpeed(-1);
+  DCMotor_2->setSpeed(-1);
+  DCMotor_3->setSpeed(-1);
+  DCMotor_4->setSpeed(-1);
   delay(4000);
 
   Serial.println("Stop");
-  DCMotor_1->run(BRAKE);
-  DCMotor_2->run(BRAKE);
-  DCMotor_3->run(BRAKE);
-  DCMotor_4->run(BRAKE);
+  DCMotor_1->setSpeed(0);
+  DCMotor_2->setSpeed(0);
+  DCMotor_3->setSpeed(0);
+  DCMotor_4->setSpeed(0);
   delay(4000);
 }

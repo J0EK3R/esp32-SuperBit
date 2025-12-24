@@ -1,6 +1,7 @@
 #ifndef _SuperBit_h_
 #define _SuperBit_h_
 
+#include "I2CHelper.h"
 #include <Wire.h>
 
 #define M1 1
@@ -16,14 +17,13 @@ public:
 
   friend class SuperBit;
   
-  void run(uint8_t);
-  void setSpeed(uint8_t);
+  void setSpeed(float);
 
 private:
-  uint8_t IN1pin, IN2pin;
-  SuperBit *pSuperBit;
-  int DcSpeed;
   uint8_t motornum;
+  uint8_t IN1pin;
+  uint8_t IN2pin;
+  SuperBit *pSuperBit;
 };
 
 class SuperBit {
@@ -34,17 +34,19 @@ public:
 
   SuperBit_DCMotor *getMotor(uint8_t n);
 
-  friend class Emakefun_DCMotor;
-  
-  void setPWM(uint8_t pin, uint16_t val);
-  void setPin(uint8_t pin, boolean val);
+  friend class SuperBit_DCMotor;
 
 private:
   TwoWire *_i2c;
+  I2CHelper _pwm;
   uint8_t _addr;
   uint16_t _freq;
 
   SuperBit_DCMotor dcmotors[4];
+
+  void setPin(uint8_t pin, boolean val);
+  void setPWM(uint8_t pin, uint16_t val);
+  void setPWM(uint8_t num, uint16_t on, uint16_t off);
 };
 
 #endif
