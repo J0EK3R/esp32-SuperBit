@@ -230,6 +230,23 @@ class SuperBit {
   /** Removes the vibration callback of a port. */
   SuperBitError offVibration(SuperBitPort port);
 
+  // ---- PWM modules -------------------------------------------------------------------------
+
+  /**
+   * Vibration motor module on the first pin of the port (output capable GPIO), speed 0..1023.
+   * PWM at 1 kHz (the micro:bit used 50 Hz, which made motors hum).
+   */
+  SuperBitError vibrationMotor(SuperBitPort port, uint16_t speed);
+  /**
+   * RGB module on micro:bit pins P13 (red), P14 (green) and P12 (blue), 0..255 each, PWM at
+   * 1 kHz. P12 is shared with the RGB LEDs on the board: returns PinInUse while they own it.
+   */
+  SuperBitError rgbModule(uint8_t red, uint8_t green, uint8_t blue);
+  /** RGB module with one of the eight basic colours (each channel fully on or off). */
+  SuperBitError rgbModuleColor(SuperBitColor color);
+  /** Stops the RGB module, releases its pins and P12. */
+  SuperBitError releaseRgbModule();
+
   // ---- analog sensor modules (ports 1..4 only; the rocker needs P1P2 or P0P3) ---------------
 
   /** Light level 0..1023, larger = brighter (the module output falls with light, see porting notes). */
@@ -277,6 +294,16 @@ class SuperBit {
   /** Shared body of the digital predicates: input mode, level read, errors -> false. */
   bool readDigital(SuperBitPort port, uint8_t pullMode, uint8_t activeLevel);
 
+  /** Who currently owns micro:bit pin P12 (shared by the RGB LEDs and the RGB module). */
+  enum P12Owner : uint8_t { P12_FREE, P12_RGB_MODULE, P12_STRIP };
+  /** Claims P12 for `who`; PinInUse when the other user holds it. */
+  SuperBitError claimP12(P12Owner who);
+
+  /** Makes sure PWM slot `slot` drives `gpio` at `freqHz` / `bits`; (re)attaches when needed. */
+  SuperBitError pwmEnsure(uint8_t slot, int gpio, uint32_t freqHz, uint8_t bits);
+  /** Detaches PWM slot `slot` if it is in use. */
+  void pwmRelease(uint8_t slot);
+
   /** True when a running stepper owns one of the channels first .. first + count - 1. */
   bool channelsBusy(uint8_t first, uint8_t count) const;
   /** Writes a channel group after checking begin() and stepper ownership; records errors. */
@@ -293,6 +320,10 @@ class SuperBit {
   SuperBit_DCMotor _motors[4];
   SuperBit_Servo _servos[8];
   SuperBit_Stepper _steppers[2];
+  P12Owner _p12Owner = P12_FREE;
+  // GPIO attached to each PWM slot (-1 = free): slots 0..5 vibration motor per port,
+  // 6..8 RGB module red/green/blue (P13/P14/P12).
+  int8_t _pwmGpio[9] = {-1, -1, -1, -1, -1, -1, -1, -1, -1};
   int8_t _vibrationGpio[6] = {-1, -1, -1, -1, -1, -1};  ///< GPIO with an attached callback per port
 };
 

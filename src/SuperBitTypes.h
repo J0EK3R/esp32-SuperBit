@@ -88,4 +88,16 @@ struct Dht11Reading {
   int16_t temperatureF() const { return (int16_t)((temperatureC * 18 + 5) / 10 + 32); }
 };
 
+/** The eight colours of the RGB module (original `enColor`). */
+enum SuperBitColor : uint8_t {
+  COLOR_OFF = 0,
+  COLOR_RED,
+  COLOR_GREEN,
+  COLOR_BLUE,
+  COLOR_WHITE,
+  COLOR_CYAN,
+  COLOR_PINKISH,
+  COLOR_YELLOW
+};
+
 #endif
