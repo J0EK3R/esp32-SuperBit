@@ -8,7 +8,7 @@ SRCS     := $(filter-out %_esp32.cpp,$(wildcard $(SRC_DIR)/*.cpp))
 TESTS    := $(filter-out test_main.cpp,$(wildcard test_*.cpp))
 STUBS    := stubs/stubs.cpp test_main.cpp
 BUILD    := build
-CXXFLAGS := -std=c++11 -DARDUINO=10800 -g -O0 -Wall -Wextra -Werror -Istubs -I$(SRC_DIR)
+CXXFLAGS := -std=c++11 -g -O0 -Wall -Wextra -Werror -Istubs -I$(SRC_DIR)
 
 all: run
 

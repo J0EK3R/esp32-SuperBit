@@ -1,53 +1,36 @@
 
 #include "Arduino.h"
 #include "SuperBit.h"
-#include "I2CHelper.h"
 #include <Wire.h>
 
 SuperBit::SuperBit(uint8_t addr) {
   _addr = addr;
-  _pwm = I2CHelper(_addr);
+  _pwm.setAddress(_addr);
 }
 
-void SuperBit::begin(uint16_t freq, TwoWire *wire) {
-  if (!wire) {
-#if defined(ARDUINO_SAM_DUE)
-    _i2c = &Wire1;
-#else
-    _i2c = &Wire;
-#endif
-  } else {
-    _i2c = wire;
-  }
-
+SuperBitError SuperBit::begin(uint16_t freq, TwoWire *wire) {
+  _i2c = wire ? wire : &Wire;
   _freq = freq;
-
-  _i2c->begin();
-
-  _pwm.begin();
-  _pwm.setPWMFreq(_freq);
-
-  for (uint8_t i = 0; i < 16; i++) {
-    _pwm.setPWM(i, 0, 0);
-  }
+  _pwm.attach(_i2c);
+  return _pwm.begin(_freq);
 }
 
 void SuperBit::setPWM(uint8_t pin, uint16_t value) {
   if (value > 4095) {
-    _pwm.setPWM(pin, 4096, 0);
+    _pwm.writeChannel(pin, SuperBitPwm::fullOn());
   } else
-    _pwm.setPWM(pin, 0, value);
+    _pwm.writeChannel(pin, SuperBitPwm{0, value});
 }
 void SuperBit::setPWM(uint8_t num, uint16_t on, uint16_t off) {
-    _pwm.setPWM(num, on, off);
+    _pwm.writeChannel(num, SuperBitPwm{on, off});
 }
 
 void SuperBit::setPin(uint8_t pin, boolean value) {
   if (value == LOW) {
-    _pwm.setPWM(pin, 0, 0);
+    _pwm.writeChannel(pin, SuperBitPwm::fullOff());
   }
   else {
-    _pwm.setPWM(pin, 4096, 0);
+    _pwm.writeChannel(pin, SuperBitPwm::fullOn());
   }
 }
 

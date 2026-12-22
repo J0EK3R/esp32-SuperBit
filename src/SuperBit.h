@@ -1,7 +1,7 @@
 #ifndef _SuperBit_h_
 #define _SuperBit_h_
 
-#include "I2CHelper.h"
+#include "Pca9685.h"
 #include <Wire.h>
 
 #define M1 1
@@ -30,7 +30,7 @@ class SuperBit {
 public:
   SuperBit(uint8_t addr = 0x40);
 
-  void begin(uint16_t freq = 1600, TwoWire *theWire = NULL);
+  SuperBitError begin(uint16_t freq = 50, TwoWire *theWire = NULL);
 
   SuperBit_DCMotor *getMotor(uint8_t n);
 
@@ -38,7 +38,7 @@ public:
 
 private:
   TwoWire *_i2c;
-  I2CHelper _pwm;
+  Pca9685 _pwm;
   uint8_t _addr;
   uint16_t _freq;
 

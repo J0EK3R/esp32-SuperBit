@@ -1,0 +1,51 @@
+/*
+ * SuperBitTypes.h - small value types shared by the whole library.
+ *
+ * esp32-SuperBit: Arduino port of the Yahboom Super:bit expansion board library.
+ * The behaviour of the ported parts follows the MakeCode drivers SuperBitLib /
+ * SuperBitLibV2, MIT licensed, Copyright (C) 2010-2019 Shenzhen Yahboom Tech.
+ * See LICENSE and docs/porting-notes.md.
+ */
+#ifndef SUPERBIT_TYPES_H
+#define SUPERBIT_TYPES_H
+
+#include <stdint.h>
+
+/**
+ * Result of every operation that can fail. The library never throws and never
+ * aborts: invalid arguments, missing pins or a missing board show up here.
+ */
+enum class SuperBitError : uint8_t {
+  Ok = 0,
+  NotInitialized,    ///< begin() was not called or failed
+  I2cNack,           ///< the PCA9685 did not acknowledge (bus not started, wrong address, no board)
+  I2cBusError,       ///< another I2C failure (see SuperBit::lastI2cStatus())
+  InvalidArgument,   ///< number out of range, NaN, unknown channel
+  InvalidPort,       ///< sensor port not 1..6 (or not allowed for this feature)
+  PinUnavailable,    ///< the needed micro:bit pin is not mapped to a GPIO
+  PinNotOutput,      ///< the GPIO cannot drive an output (e.g. input-only GPIO34..39)
+  PinNotAnalog,      ///< the GPIO has no ADC channel
+  PinInUse,          ///< the pin is already claimed by another feature (P12)
+  WrongFrequency,    ///< feature needs a PWM frequency the board is not running at
+  ChannelBusy,       ///< the PCA9685 channels are owned by a running stepper
+  Timeout,           ///< a sensor did not answer in time
+  Checksum           ///< a sensor answered with a damaged frame
+};
+
+/** Short readable name of an error code, e.g. "I2cNack". Never returns nullptr. */
+const char* superBitErrorName(SuperBitError e);
+
+/**
+ * The six sensor ports of the Super:bit board. Numbering and names are those of the
+ * original `mwDigitalNum` enum; each port uses two micro:bit pins (see SuperBitPins).
+ */
+enum SuperBitPort : uint8_t {
+  PORT_P4P6 = 1,
+  PORT_P1P2 = 2,
+  PORT_P0P3 = 3,
+  PORT_P10P9 = 4,
+  PORT_P7P8 = 5,
+  PORT_P5P11 = 6
+};
+
+#endif

@@ -73,14 +73,6 @@ class TwoWire {
     return status;
   }
 
-  /** Read side (only needed by the legacy dev code): serves one register byte. */
-  uint8_t requestFrom(uint8_t address, uint8_t count) {
-    (void)address;
-    readLeft = count;
-    return count;
-  }
-  int read() { return readLeft-- > 0 ? regs[readPointer] : -1; }
-
   /** Forgets everything (log, registers, switches). */
   void clear() {
     log.clear();
@@ -112,13 +104,10 @@ class TwoWire {
   void applyToRegisters() {
     if (pending.empty()) return;
     uint8_t reg = pending[0];
-    readPointer = reg;
     for (size_t i = 1; i < pending.size(); i++) regs[(uint8_t)(reg + i - 1)] = pending[i];
   }
 
   uint8_t pendingAddress = 0;
-  uint8_t readPointer = 0;
-  int readLeft = 0;
   std::vector<uint8_t> pending;
   uint8_t forcedStatus;
   int forcedCount;
