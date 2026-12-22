@@ -45,3 +45,6 @@
 
 # VisualStudio
 .vs/*
+
+# Host test build output
+test/build/
