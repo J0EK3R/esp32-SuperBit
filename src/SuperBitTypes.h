@@ -100,4 +100,31 @@ enum SuperBitColor : uint8_t {
   COLOR_YELLOW
 };
 
+/**
+ * The built-in melodies (order of the original `enMusic`, without the Nyan Cat theme which is a
+ * copyrighted tune). Own transcriptions / jingles, see docs/melodies.md.
+ */
+enum SuperBitMelody : uint8_t {
+  MELODY_DADADADUM = 0,
+  MELODY_ENTERTAINER,
+  MELODY_PRELUDE,
+  MELODY_ODE,
+  MELODY_RINGTONE,
+  MELODY_FUNK,
+  MELODY_BLUES,
+  MELODY_BIRTHDAY,
+  MELODY_WEDDING,
+  MELODY_FUNERAL,
+  MELODY_PUNCHLINE,
+  MELODY_BADDY,
+  MELODY_CHASE,
+  MELODY_BA_DING,
+  MELODY_WAWAWAWAA,
+  MELODY_JUMP_UP,
+  MELODY_JUMP_DOWN,
+  MELODY_POWER_UP,
+  MELODY_POWER_DOWN,
+  MELODY_COUNT  ///< number of melodies (not a melody)
+};
+
 #endif

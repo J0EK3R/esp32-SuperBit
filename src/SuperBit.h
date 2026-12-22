@@ -16,6 +16,7 @@
 
 #include "Pca9685.h"
 #include "SuperBitCompat.h"  // also rejects arduino-esp32 older than 3.x
+#include "SuperBitMelodies.h"
 #include "SuperBitPins.h"
 #include "SuperBitRgb.h"
 #include "SuperBitTypes.h"
@@ -259,6 +260,25 @@ class SuperBit {
   /** Joystick direction on PORT_P1P2 or PORT_P0P3 (x = first pin, y = second pin). */
   SuperBitRocker rocker(SuperBitPort port);
 
+  // ---- buzzer and melodies --------------------------------------------------------------
+  // The passive buzzer sits on micro:bit pin P0 (jumper on the board). Melodies are
+  // non-blocking: update() advances them, so call it often (e.g. in loop()).
+
+  /** Moves the buzzer to the first pin of a sensor port (original BuzzerPin()). */
+  SuperBitError setBuzzerPort(SuperBitPort port);
+  /** Plays a constant tone of `hz` (1..20000) until buzzerOff(); 0 switches off. */
+  SuperBitError buzzerOn(uint16_t hz);
+  /** Silences the buzzer and stops a running melody. */
+  SuperBitError buzzerOff();
+  /** Starts a melody and returns at once; update() plays it. A running melody is replaced. */
+  SuperBitError playMelody(SuperBitMelody melody);
+  /** Plays a melody and waits until it is finished. */
+  SuperBitError playMelodyBlocking(SuperBitMelody melody);
+  /** Stops a running melody and silences the buzzer. */
+  void stopMelody();
+  /** True while a melody is playing. */
+  bool isPlayingMelody() const { return _melody.playing; }
+
   /** The four RGB LEDs (micro:bit pin P12). Set colours, then call show(). */
   SuperBit_Rgb& rgb();
 
@@ -299,6 +319,11 @@ class SuperBit {
   /** Shared body of the digital predicates: input mode, level read, errors -> false. */
   bool readDigital(SuperBitPort port, uint8_t pullMode, uint8_t activeLevel);
 
+  /** Starts the next phase (note sound or gap) of the running melody; ends it when done. */
+  void melodyEnterPhase();
+  /** Advances the melody according to the clock. */
+  void updateMelody();
+
   /** Who currently owns micro:bit pin P12 (shared by the RGB LEDs and the RGB module). */
   enum P12Owner : uint8_t { P12_FREE, P12_RGB_MODULE, P12_STRIP };
   /** Claims P12 for `who`; PinInUse when the other user holds it. */
@@ -326,10 +351,22 @@ class SuperBit {
   SuperBit_Servo _servos[8];
   SuperBit_Stepper _steppers[2];
   SuperBit_Rgb _rgb;
+  uint8_t _buzzerMicrobitPin = 0;  ///< micro:bit pin of the buzzer, P0 by default
+
+  /** State of the melody sequencer. */
+  struct MelodyState {
+    const SuperBitNote* notes = nullptr;
+    uint16_t count = 0;
+    uint16_t phase = 0;      ///< next phase: 2 * note = sound, 2 * note + 1 = gap
+    uint32_t deadline = 0;   ///< millis() value at which the current phase ends
+    int gpio = -1;           ///< buzzer pin while playing
+    bool playing = false;
+  } _melody;
+
   P12Owner _p12Owner = P12_FREE;
   // GPIO attached to each PWM slot (-1 = free): slots 0..5 vibration motor per port,
-  // 6..8 RGB module red/green/blue (P13/P14/P12).
-  int8_t _pwmGpio[9] = {-1, -1, -1, -1, -1, -1, -1, -1, -1};
+  // 6..8 RGB module red/green/blue (P13/P14/P12), 9 buzzer.
+  int8_t _pwmGpio[10] = {-1, -1, -1, -1, -1, -1, -1, -1, -1, -1};
   int8_t _vibrationGpio[6] = {-1, -1, -1, -1, -1, -1};  ///< GPIO with an attached callback per port
 };
 

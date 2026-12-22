@@ -102,8 +102,3 @@ SuperBitError SuperBit::stepperDual(float degrees1, float degrees2) {
   }
   return SuperBitError::Ok;
 }
-
-void SuperBit::update() {
-  _steppers[0].update();
-  _steppers[1].update();
-}
