@@ -77,6 +77,11 @@ SuperBitError SuperBit::setPWMRaw(uint8_t ch, uint16_t on, uint16_t off) {
   return writeGroup(ch, &pwm, 1);
 }
 
+SuperBit_Rgb& SuperBit::rgb() {
+  _rgb._owner = this;  // the strip needs the board for pins and the P12 claim
+  return _rgb;
+}
+
 // ---- DC motors -----------------------------------------------------------------
 
 SuperBit_DCMotor* SuperBit::getMotor(uint8_t n) {

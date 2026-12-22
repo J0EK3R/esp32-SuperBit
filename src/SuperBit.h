@@ -17,6 +17,7 @@
 #include "Pca9685.h"
 #include "SuperBitCompat.h"  // also rejects arduino-esp32 older than 3.x
 #include "SuperBitPins.h"
+#include "SuperBitRgb.h"
 #include "SuperBitTypes.h"
 
 // DC motor numbers as used by the original board (M1..M4). Plain numbers 1..4.
@@ -258,6 +259,9 @@ class SuperBit {
   /** Joystick direction on PORT_P1P2 or PORT_P0P3 (x = first pin, y = second pin). */
   SuperBitRocker rocker(SuperBitPort port);
 
+  /** The four RGB LEDs (micro:bit pin P12). Set colours, then call show(). */
+  SuperBit_Rgb& rgb();
+
   /** Servo handle for S1..S8; nullptr for other numbers. Valid before begin(). */
   SuperBit_Servo* getServo(uint8_t n);
 
@@ -281,6 +285,7 @@ class SuperBit {
   friend class SuperBit_DCMotor;
   friend class SuperBit_Servo;
   friend class SuperBit_Stepper;
+  friend class SuperBit_Rgb;
 
   /** Remembers `e` as last error when it is not Ok and passes it through. */
   SuperBitError note(SuperBitError e);
@@ -320,6 +325,7 @@ class SuperBit {
   SuperBit_DCMotor _motors[4];
   SuperBit_Servo _servos[8];
   SuperBit_Stepper _steppers[2];
+  SuperBit_Rgb _rgb;
   P12Owner _p12Owner = P12_FREE;
   // GPIO attached to each PWM slot (-1 = free): slots 0..5 vibration motor per port,
   // 6..8 RGB module red/green/blue (P13/P14/P12).

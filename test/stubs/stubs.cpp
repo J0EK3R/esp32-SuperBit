@@ -3,6 +3,7 @@
  */
 #include "Arduino.h"
 #include "Wire.h"
+#include "ws2812_fake.h"
 
 TwoWire Wire;
 TwoWire Wire1;
@@ -40,6 +41,7 @@ void reset() {
   ledcAttachOk = true;
   Wire.clear();
   Wire1.clear();
+  ws2812Reset();
 }
 
 int countWrites(int pin, int level) {
