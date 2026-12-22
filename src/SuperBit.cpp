@@ -14,13 +14,22 @@ SuperBitError SuperBit::begin(uint16_t freq, TwoWire* wire) {
   cfg.i2cAddress = _pca.address();
   cfg.pwmFrequencyHz = freq;
   cfg.wire = wire;
+  cfg.pins = _pins;  // keep a table set earlier with setPins()
   return begin(cfg);
 }
 
 SuperBitError SuperBit::begin(const SuperBitConfig& cfg) {
   _begun = false;
+  _pins = cfg.pins;
+  TwoWire* wire = cfg.wire ? cfg.wire : &Wire;
+  if (cfg.beginWire) {
+    // Start the bus on the GPIOs of micro:bit P20 (SDA) / P19 (SCL).
+    if (!superbit_compat::gpioValid(_pins.sda()) || !superbit_compat::gpioValid(_pins.scl()))
+      return note(SuperBitError::PinUnavailable);
+    if (!wire->begin(_pins.sda(), _pins.scl())) return note(SuperBitError::I2cBusError);
+  }
   _pca.setAddress(cfg.i2cAddress);
-  _pca.attach(cfg.wire ? cfg.wire : &Wire);
+  _pca.attach(wire);
   SuperBitError e = _pca.begin(cfg.pwmFrequencyHz, cfg.generalCallReset);
   if (e == SuperBitError::Ok) _begun = true;
   return note(e);

@@ -15,11 +15,9 @@
 #include <Wire.h>
 
 #include "Pca9685.h"
+#include "SuperBitCompat.h"  // also rejects arduino-esp32 older than 3.x
+#include "SuperBitPins.h"
 #include "SuperBitTypes.h"
-
-#if !defined(ESP_ARDUINO_VERSION_MAJOR) || ESP_ARDUINO_VERSION_MAJOR < 3
-#error "esp32-SuperBit needs arduino-esp32 3.x or newer (LEDC/RMT API of core 3)"
-#endif
 
 // DC motor numbers as used by the original board (M1..M4). Plain numbers 1..4.
 #ifndef M1
@@ -37,6 +35,8 @@ struct SuperBitConfig {
   uint16_t pwmFrequencyHz = 50;  ///< one frequency for all 16 channels; servos/steppers need 50
   TwoWire* wire = nullptr;       ///< I2C bus to use; nullptr = Wire
   bool generalCallReset = true;  ///< send SWRST (resets every PCA9685 on the bus) before setup
+  bool beginWire = false;        ///< true: start the bus with wire->begin(P20 GPIO, P19 GPIO) from `pins`
+  SuperBitPins pins;             ///< micro:bit pin -> GPIO table (default: nothing mapped)
 };
 
 /** One DC motor output (M1..M4): a pair of PCA9685 channels driving a DRV8833 bridge. */
@@ -78,6 +78,11 @@ class SuperBit {
   /** Starts the board with a full configuration. */
   SuperBitError begin(const SuperBitConfig& cfg);
 
+  /** Replaces the pin table (used by sensors, buzzer and RGB LEDs). */
+  void setPins(const SuperBitPins& pins) { _pins = pins; }
+  /** The current pin table. */
+  const SuperBitPins& pins() const { return _pins; }
+
   /** Most recent error that was not Ok, until clearError(). */
   SuperBitError lastError() const { return _lastError; }
   /** Forgets the stored error. */
@@ -115,6 +120,7 @@ class SuperBit {
   SuperBitError motorDrive(uint8_t index, int16_t duty);
 
   Pca9685 _pca;
+  SuperBitPins _pins;
   bool _begun = false;
   SuperBitError _lastError = SuperBitError::Ok;
   SuperBit_DCMotor _motors[4];

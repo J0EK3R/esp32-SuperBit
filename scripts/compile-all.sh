@@ -14,7 +14,7 @@ CONFIG_ARGS=()
 [ -n "${ARDUINO_CLI_CONFIG:-}" ] && CONFIG_ARGS=(--config-file "$ARDUINO_CLI_CONFIG")
 
 # Boards of the compile matrix (task plan 11.2).
-BOARDS=(esp32:esp32:esp32 esp32:esp32:esp32s3 esp32:esp32:esp32c3 esp32:esp32:mpython esp32:esp32:bpi-bit)
+BOARDS=(esp32:esp32:esp32 esp32:esp32:esp32s3 esp32:esp32:esp32c3 esp32:esp32:mPython esp32:esp32:bpi-bit)
 [ "$#" -gt 0 ] && BOARDS=("$@")
 
 failed=0

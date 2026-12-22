@@ -24,7 +24,7 @@ jobs:
           - esp32:esp32:esp32
           - esp32:esp32:esp32s3
           - esp32:esp32:esp32c3
-          - esp32:esp32:mpython
+          - esp32:esp32:mPython
           - esp32:esp32:bpi-bit
     steps:
       - uses: actions/checkout@v4
