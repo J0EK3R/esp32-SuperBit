@@ -65,6 +65,7 @@ struct LedcEvent {
 };
 
 extern uint32_t nowUs;                         // fake clock in microseconds
+extern uint32_t millisOffset;                  // added to millis() to test the 32 bit wrap-around
 extern uint32_t readCostUs;                    // time one digitalRead() takes
 extern int pinModes[64];                       // last mode per pin (-1 = never set)
 extern int pinLevels[64];                      // level per pin

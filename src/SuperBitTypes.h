@@ -55,4 +55,19 @@ enum SuperBitServoDir : uint8_t {
   SERVO_STOP = 3
 };
 
+/** The two 28BYJ-48 stepper outputs (original `enSteppers`; the name B1 is taken by the Arduino core). */
+enum SuperBitStepperId : uint8_t {
+  STEPPER_B1 = 1,  ///< PCA9685 channels 8..11 (shares them with M1, M2)
+  STEPPER_B2 = 2   ///< PCA9685 channels 12..15 (shares them with M3, M4)
+};
+
+// Turn amounts of the original `enTurns` block as degrees; any other number of degrees works too.
+static const uint16_t TURN_1_4 = 90;
+static const uint16_t TURN_1_2 = 180;
+static const uint16_t TURN_1 = 360;
+static const uint16_t TURN_2 = 720;
+static const uint16_t TURN_3 = 1080;
+static const uint16_t TURN_4 = 1440;
+static const uint16_t TURN_5 = 1800;
+
 #endif

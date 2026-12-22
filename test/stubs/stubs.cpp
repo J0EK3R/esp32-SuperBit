@@ -9,6 +9,7 @@ TwoWire Wire1;
 
 namespace fake {
 uint32_t nowUs = 0;
+uint32_t millisOffset = 0;
 uint32_t readCostUs = 1;
 int pinModes[64];
 int pinLevels[64];
@@ -23,6 +24,7 @@ int isrMode[64];
 
 void reset() {
   nowUs = 0;
+  millisOffset = 0;
   readCostUs = 1;
   for (int i = 0; i < 64; i++) {
     pinModes[i] = -1;
@@ -48,7 +50,8 @@ int countWrites(int pin, int level) {
 }
 }  // namespace fake
 
-unsigned long millis() { return fake::nowUs / 1000UL; }
+// 32 bit like on the real chip, so wrap-around code can be tested.
+unsigned long millis() { return (uint32_t)(fake::nowUs / 1000UL + fake::millisOffset); }
 unsigned long micros() { return fake::nowUs; }
 void delay(unsigned long ms) { fake::nowUs += (uint32_t)(ms * 1000UL); }
 void delayMicroseconds(unsigned int us) { fake::nowUs += us; }

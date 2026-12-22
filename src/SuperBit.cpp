@@ -40,8 +40,18 @@ SuperBitError SuperBit::note(SuperBitError e) {
   return e;
 }
 
+bool SuperBit::channelsBusy(uint8_t first, uint8_t count) const {
+  // B1 owns channels 8..11, B2 owns 12..15.
+  for (uint8_t s = 0; s < 2; s++) {
+    const uint8_t lo = 8 + 4 * s;
+    if (_steppers[s].busy() && first < lo + 4 && first + count > lo) return true;
+  }
+  return false;
+}
+
 SuperBitError SuperBit::writeGroup(uint8_t first, const SuperBitPwm* values, uint8_t count) {
   if (!_begun) return note(SuperBitError::NotInitialized);
+  if (channelsBusy(first, count)) return note(SuperBitError::ChannelBusy);
   return note(_pca.writeChannels(first, values, count));
 }
 
@@ -100,6 +110,9 @@ SuperBitError SuperBit::runMotors(uint8_t m1, int16_t s1, uint8_t m2, int16_t s2
 }
 
 SuperBitError SuperBit::stopAllMotors() {
+  // The steppers share the motor channels: stopping everything ends their moves too.
+  _steppers[0]._busy = false;
+  _steppers[1]._busy = false;
   SuperBitPwm off[8];
   for (uint8_t i = 0; i < 8; i++) off[i] = SuperBitPwm::fullOff();
   return writeGroup(8, off, 8);

@@ -108,6 +108,51 @@ class SuperBit_Servo {
   uint8_t _index = 0;  ///< 0..7 = PCA9685 channel
 };
 
+/**
+ * One 28BYJ-48 stepper output. The PCA9685 itself generates the four phase shifted square
+ * waves that turn the motor (about 10.24 s per revolution at 50 Hz); the CPU only decides when
+ * to stop. start() therefore does not block, and SuperBit::update() must be called regularly
+ * (e.g. in loop()) to stop at the right time; the stop time is accurate to the update interval.
+ * The coils are switched off after the move (no holding torque). Only the stepper's own
+ * four channels are ever written, other motors keep running.
+ */
+class SuperBit_Stepper {
+ public:
+  /** Creates an unconnected handle; SuperBit::getStepper() hands out connected ones. */
+  SuperBit_Stepper() {}
+
+  /** Starts a move of `degrees` (positive = forward, negative = reverse) and returns at once. */
+  SuperBitError start(float degrees);
+
+  /** Starts an endless move until stop(). */
+  SuperBitError run(bool forward);
+
+  /** Switches the four coil channels off. */
+  SuperBitError stop();
+
+  /** True while a move is running. */
+  bool busy() const { return _busy; }
+
+  /** Blocking move: start() and wait until it is done. 0 degrees does nothing. */
+  SuperBitError rotate(float degrees);
+
+  /** Blocking move of `turns` revolutions (negative = reverse). */
+  SuperBitError rotateTurns(float turns) { return rotate(turns * 360.0f); }
+
+ private:
+  friend class SuperBit;
+  /** Programs the phases and arms the stop time (`ms` = 0 means endless). */
+  SuperBitError begin(bool forward, uint32_t ms);
+  /** Stops the move when its time is over (called from SuperBit::update()). */
+  void update();
+
+  SuperBit* _owner = nullptr;
+  uint8_t _index = 0;      ///< 0 = B1, 1 = B2
+  bool _busy = false;
+  bool _endless = false;   ///< true: run until stop()
+  uint32_t _deadline = 0;  ///< millis() value at which the move ends
+};
+
 /** The Super:bit board. Not copyable: motor handles point back to their board. */
 class SuperBit {
  public:
@@ -141,6 +186,18 @@ class SuperBit {
   /** Motor handle for M1..M4; nullptr for other numbers. Valid before begin(). */
   SuperBit_DCMotor* getMotor(uint8_t n);
 
+  /** Stepper handle for STEPPER_B1 / STEPPER_B2 (1 or 2); nullptr otherwise. */
+  SuperBit_Stepper* getStepper(uint8_t n);
+
+  /**
+   * Moves both steppers at the same time (blocking). Each one stops after its own distance,
+   * negative degrees = reverse. Returns the first error.
+   */
+  SuperBitError stepperDual(float degrees1, float degrees2);
+
+  /** Cooperative scheduler: call often (e.g. in loop()); stops finished stepper moves. */
+  void update();
+
   /** Servo handle for S1..S8; nullptr for other numbers. Valid before begin(). */
   SuperBit_Servo* getServo(uint8_t n);
 
@@ -163,10 +220,13 @@ class SuperBit {
  private:
   friend class SuperBit_DCMotor;
   friend class SuperBit_Servo;
+  friend class SuperBit_Stepper;
 
   /** Remembers `e` as last error when it is not Ok and passes it through. */
   SuperBitError note(SuperBitError e);
-  /** Writes a channel group after checking begin(); records errors. */
+  /** True when a running stepper owns one of the channels first .. first + count - 1. */
+  bool channelsBusy(uint8_t first, uint8_t count) const;
+  /** Writes a channel group after checking begin() and stepper ownership; records errors. */
   SuperBitError writeGroup(uint8_t first, const SuperBitPwm* values, uint8_t count);
   /** Sends a servo pulse of `us` microseconds on channel `index` (checks the PWM frequency). */
   SuperBitError servoPulse(uint8_t index, float us);
@@ -179,6 +239,7 @@ class SuperBit {
   SuperBitError _lastError = SuperBitError::Ok;
   SuperBit_DCMotor _motors[4];
   SuperBit_Servo _servos[8];
+  SuperBit_Stepper _steppers[2];
 };
 
 #endif
