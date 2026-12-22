@@ -79,4 +79,13 @@ enum SuperBitRocker : uint8_t {
   ROCKER_RIGHT
 };
 
+/** Result of one DHT11 reading. */
+struct Dht11Reading {
+  uint8_t humidity = 0;       ///< relative humidity in percent (integer part, like the original)
+  int16_t temperatureC = 0;   ///< temperature in degrees Celsius (integer part)
+
+  /** Temperature in degrees Fahrenheit, rounded like the original (Math.round(c * 9 / 5 + 32)). */
+  int16_t temperatureF() const { return (int16_t)((temperatureC * 18 + 5) / 10 + 32); }
+};
+
 #endif

@@ -7,6 +7,7 @@
  * the PIR pin is not driven high, one vibration callback per port, light range 0..1023.
  */
 #include "SuperBit.h"
+#include "SuperBitDht11.h"
 
 namespace {
 const uint32_t kEchoTimeoutUs = 29000;  // 500 cm * 58 us/cm, as the original
@@ -117,4 +118,20 @@ SuperBitRocker SuperBit::rocker(SuperBitPort port) {
   if (y < kRockerLow) return ROCKER_DOWN;
   if (y > kRockerHigh) return ROCKER_UP;
   return ROCKER_NONE;
+}
+
+// ---- DHT11 -----------------------------------------------------------------------
+
+SuperBitError SuperBit::readDht11(SuperBitPort port, Dht11Reading& out) {
+  out = Dht11Reading();
+  int gpio = -1, unused = -1;
+  // The data line is driven low for the start pulse and read afterwards: needs an output pin.
+  SuperBitError e = resolvePort(port, SuperBitPinNeed::Output, SuperBitPinNeed::None, gpio, unused);
+  if (e != SuperBitError::Ok) return e;
+  uint16_t highUs[kDht11Bits];
+  e = dht11Capture(gpio, highUs);
+  if (e != SuperBitError::Ok) return note(e);
+  uint8_t raw[5];
+  dht11BitsFromHighTimes(highUs, raw);
+  return note(dht11Decode(raw, out));
 }

@@ -207,6 +207,12 @@ class SuperBit {
    * Check the echo level: 5 V modules can damage the 3.3 V ESP32 input (docs/hardware.md).
    */
   int32_t ultrasonicCm(SuperBitPort port);
+  /**
+   * DHT11 temperature and humidity sensor on the first pin of the port (needs an output capable
+   * GPIO). One call reads humidity and temperature together; the sensor needs about 1 s
+   * between reads. Errors: Timeout (no or truncated answer), Checksum.
+   */
+  SuperBitError readDht11(SuperBitPort port, Dht11Reading& out);
   /** Infrared obstacle sensor on the first pin of the port: true = obstacle (pin LOW). */
   bool irObstacle(SuperBitPort port);
   /** PIR motion sensor: true = motion (pin HIGH). */
