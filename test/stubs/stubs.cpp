@@ -58,7 +58,7 @@ void delayMicroseconds(unsigned int us) { fake::nowUs += us; }
 
 void pinMode(uint8_t pin, uint8_t mode) {
   fake::pinModes[pin] = mode;
-  fake::pinLog.push_back({fake::PinEvent::Mode, pin, mode});
+  fake::pinLog.push_back({fake::PinEvent::Mode, pin, mode, fake::nowUs});
 }
 
 int digitalRead(uint8_t pin) {
@@ -68,7 +68,7 @@ int digitalRead(uint8_t pin) {
 
 void digitalWrite(uint8_t pin, uint8_t val) {
   fake::pinLevels[pin] = val;
-  fake::pinLog.push_back({fake::PinEvent::Write, pin, val});
+  fake::pinLog.push_back({fake::PinEvent::Write, pin, val, fake::nowUs});
 }
 
 unsigned long pulseIn(uint8_t pin, uint8_t state, unsigned long timeout) {

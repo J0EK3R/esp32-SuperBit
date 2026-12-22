@@ -198,6 +198,43 @@ class SuperBit {
   /** Cooperative scheduler: call often (e.g. in loop()); stops finished stepper moves. */
   void update();
 
+  // ---- digital sensor modules (port numbering of the board, see SuperBitPort) -------------
+  // Value-returning calls give false / -1 on an error and store it in lastError().
+
+  /**
+   * HC-SR04 style ultrasonic module: trigger = first pin (output), echo = second pin (input).
+   * Returns the distance in cm (up to about 500) or -1 on error (Timeout = no echo).
+   * Check the echo level: 5 V modules can damage the 3.3 V ESP32 input (docs/hardware.md).
+   */
+  int32_t ultrasonicCm(SuperBitPort port);
+  /** Infrared obstacle sensor on the first pin of the port: true = obstacle (pin LOW). */
+  bool irObstacle(SuperBitPort port);
+  /** PIR motion sensor: true = motion (pin HIGH). */
+  bool pirMotion(SuperBitPort port);
+  /** Collision sensor: true = hit (pin HIGH). */
+  bool collisionHit(SuperBitPort port);
+  /** Push button: true = pressed (pin LOW). */
+  bool buttonPressed(SuperBitPort port);
+  /**
+   * Vibration sensor: calls `callback` on every falling edge of the first pin. The callback
+   * runs in interrupt context: keep it short and mark it IRAM_ATTR. One callback per port;
+   * registering again replaces the old one.
+   */
+  SuperBitError onVibration(SuperBitPort port, void (*callback)());
+  /** Removes the vibration callback of a port. */
+  SuperBitError offVibration(SuperBitPort port);
+
+  // ---- analog sensor modules (ports 1..4 only; the rocker needs P1P2 or P0P3) ---------------
+
+  /** Light level 0..1023, larger = brighter (the module output falls with light, see porting notes). */
+  int16_t lightLevel(SuperBitPort port);
+  /** Sound level 0..1023. */
+  int16_t soundLevel(SuperBitPort port);
+  /** Potentiometer position 0..1023. */
+  int16_t potentiometer(SuperBitPort port);
+  /** Joystick direction on PORT_P1P2 or PORT_P0P3 (x = first pin, y = second pin). */
+  SuperBitRocker rocker(SuperBitPort port);
+
   /** Servo handle for S1..S8; nullptr for other numbers. Valid before begin(). */
   SuperBit_Servo* getServo(uint8_t n);
 
@@ -224,6 +261,16 @@ class SuperBit {
 
   /** Remembers `e` as last error when it is not Ok and passes it through. */
   SuperBitError note(SuperBitError e);
+  /** Reads a sensor pin pair; records the error and returns it. */
+  SuperBitError resolvePort(SuperBitPort port, SuperBitPinNeed first, SuperBitPinNeed second,
+                            int& gpioFirst, int& gpioSecond);
+  /** Reads an analog port (1..4) as 10 bit value, -1 on error. */
+  int16_t readAnalog10(SuperBitPort port);
+  /** Reads a 10 bit analog value from `gpio` (ESP32 millivolts scaled to 0..1023). */
+  static int16_t analog10(int gpio);
+  /** Shared body of the digital predicates: input mode, level read, errors -> false. */
+  bool readDigital(SuperBitPort port, uint8_t pullMode, uint8_t activeLevel);
+
   /** True when a running stepper owns one of the channels first .. first + count - 1. */
   bool channelsBusy(uint8_t first, uint8_t count) const;
   /** Writes a channel group after checking begin() and stepper ownership; records errors. */
@@ -240,6 +287,7 @@ class SuperBit {
   SuperBit_DCMotor _motors[4];
   SuperBit_Servo _servos[8];
   SuperBit_Stepper _steppers[2];
+  int8_t _vibrationGpio[6] = {-1, -1, -1, -1, -1, -1};  ///< GPIO with an attached callback per port
 };
 
 #endif

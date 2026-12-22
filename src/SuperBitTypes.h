@@ -70,4 +70,13 @@ static const uint16_t TURN_3 = 1080;
 static const uint16_t TURN_4 = 1440;
 static const uint16_t TURN_5 = 1800;
 
+/** Position of the analog rocker (joystick) module (original `enRocker`). */
+enum SuperBitRocker : uint8_t {
+  ROCKER_NONE = 0,
+  ROCKER_UP,
+  ROCKER_DOWN,
+  ROCKER_LEFT,
+  ROCKER_RIGHT
+};
+
 #endif

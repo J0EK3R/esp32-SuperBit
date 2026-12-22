@@ -54,6 +54,7 @@ struct PinEvent {
   enum Kind { Mode, Write } kind;
   int pin;
   int value;  // mode bits for Mode, level for Write
+  uint32_t us;  // fake clock when it happened
 };
 
 /** One recorded LEDC call. */
