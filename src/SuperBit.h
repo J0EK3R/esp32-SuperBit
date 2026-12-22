@@ -1,52 +1,123 @@
-#ifndef _SuperBit_h_
-#define _SuperBit_h_
+/*
+ * SuperBit.h - Arduino library for the Yahboom Super:bit expansion board on an ESP32.
+ *
+ * Umbrella header: include this one file in a sketch. The class `SuperBit` is the
+ * facade for the whole board (PCA9685 motor/servo/stepper driver, sensors, buzzer).
+ *
+ * Ported from the Yahboom MakeCode drivers SuperBitLib / SuperBitLibV2
+ * (MIT, Copyright (C) 2010-2019 Shenzhen Yahboom Tech); see LICENSE and
+ * docs/porting-notes.md. Not validated on real hardware, see docs/testing.md.
+ */
+#ifndef SUPERBIT_H
+#define SUPERBIT_H
 
-#include "Pca9685.h"
+#include <Arduino.h>
 #include <Wire.h>
 
+#include "Pca9685.h"
+#include "SuperBitTypes.h"
+
+#if !defined(ESP_ARDUINO_VERSION_MAJOR) || ESP_ARDUINO_VERSION_MAJOR < 3
+#error "esp32-SuperBit needs arduino-esp32 3.x or newer (LEDC/RMT API of core 3)"
+#endif
+
+// DC motor numbers as used by the original board (M1..M4). Plain numbers 1..4.
+#ifndef M1
 #define M1 1
 #define M2 2
 #define M3 3
 #define M4 4
+#endif
 
 class SuperBit;
 
-class SuperBit_DCMotor {
-public:
-  SuperBit_DCMotor(void);
-
-  friend class SuperBit;
-  
-  void setSpeed(float);
-
-private:
-  uint8_t motornum;
-  uint8_t IN1pin;
-  uint8_t IN2pin;
-  SuperBit *pSuperBit;
+/** Everything that can be configured when the board is started. */
+struct SuperBitConfig {
+  uint8_t i2cAddress = Pca9685::kDefaultAddress;  ///< PCA9685 address
+  uint16_t pwmFrequencyHz = 50;  ///< one frequency for all 16 channels; servos/steppers need 50
+  TwoWire* wire = nullptr;       ///< I2C bus to use; nullptr = Wire
+  bool generalCallReset = true;  ///< send SWRST (resets every PCA9685 on the bus) before setup
 };
 
+/** One DC motor output (M1..M4): a pair of PCA9685 channels driving a DRV8833 bridge. */
+class SuperBit_DCMotor {
+ public:
+  /** Creates an unconnected handle; SuperBit::getMotor() hands out connected ones. */
+  SuperBit_DCMotor() {}
+
+  /** Speed as a fraction -1.0 (full reverse) .. 1.0 (full forward); 0 coasts; NaN counts as 0. */
+  SuperBitError setSpeed(float speed);
+
+  /** Speed -255..255 like the MakeCode block (255 -> duty 4080 of 4095); 0 coasts. */
+  SuperBitError run(int16_t speed);
+
+  /** Both bridge inputs low (coast). */
+  SuperBitError stop();
+
+ private:
+  friend class SuperBit;
+  SuperBit* _owner = nullptr;  ///< board that owns this handle; nullptr = not connected
+  uint8_t _index = 0;          ///< 0..3 for M1..M4
+};
+
+/** The Super:bit board. Not copyable: motor handles point back to their board. */
 class SuperBit {
-public:
-  SuperBit(uint8_t addr = 0x40);
+ public:
+  /** Creates the object; `addr` is the PCA9685 I2C address (default 0x40). */
+  explicit SuperBit(uint8_t addr = Pca9685::kDefaultAddress);
+  SuperBit(const SuperBit&) = delete;
+  SuperBit& operator=(const SuperBit&) = delete;
 
-  SuperBitError begin(uint16_t freq = 50, TwoWire *theWire = NULL);
+  /**
+   * Starts the board (original API). The I2C bus must already be running
+   * (`Wire.begin(sda, scl)`); this call does not start it. `freq` is the PWM
+   * frequency of all channels, 50 Hz by default (needed by servos and steppers).
+   */
+  SuperBitError begin(uint16_t freq = 50, TwoWire* wire = nullptr);
 
-  SuperBit_DCMotor *getMotor(uint8_t n);
+  /** Starts the board with a full configuration. */
+  SuperBitError begin(const SuperBitConfig& cfg);
 
+  /** Most recent error that was not Ok, until clearError(). */
+  SuperBitError lastError() const { return _lastError; }
+  /** Forgets the stored error. */
+  void clearError() { _lastError = SuperBitError::Ok; }
+  /** Raw TwoWire::endTransmission() status of the last I2C transaction. */
+  uint8_t lastI2cStatus() const { return _pca.lastStatus(); }
+
+  /** Motor handle for M1..M4; nullptr for other numbers. Valid before begin(). */
+  SuperBit_DCMotor* getMotor(uint8_t n);
+
+  /** Runs two motors one after the other (speed -255..255 each); returns the first error. */
+  SuperBitError runMotors(uint8_t m1, int16_t s1, uint8_t m2, int16_t s2);
+
+  /** Switches all DC motor channels (PCA9685 8..15) off; servo channels stay untouched. */
+  SuperBitError stopAllMotors();
+
+  /** Switches one PCA9685 channel (0..15) off. */
+  SuperBitError channelOff(uint8_t ch);
+
+  /** Raw PWM: duty 0..4095 counts; values above 4095 mean "fully on". */
+  SuperBitError setPWM(uint8_t ch, uint16_t value);
+  /** Channel permanently high or low. */
+  SuperBitError setPin(uint8_t ch, bool on);
+  /** Raw ON/OFF counter pair of a channel. */
+  SuperBitError setPWMRaw(uint8_t ch, uint16_t on, uint16_t off);
+
+ private:
   friend class SuperBit_DCMotor;
 
-private:
-  TwoWire *_i2c;
-  Pca9685 _pwm;
-  uint8_t _addr;
-  uint16_t _freq;
+  /** Remembers `e` as last error when it is not Ok and passes it through. */
+  SuperBitError note(SuperBitError e);
+  /** Writes a channel group after checking begin(); records errors. */
+  SuperBitError writeGroup(uint8_t first, const SuperBitPwm* values, uint8_t count);
+  /** Drives DC motor `index` (0..3) with signed duty -4095..4095. */
+  SuperBitError motorDrive(uint8_t index, int16_t duty);
 
-  SuperBit_DCMotor dcmotors[4];
-
-  void setPin(uint8_t pin, boolean val);
-  void setPWM(uint8_t pin, uint16_t val);
-  void setPWM(uint8_t num, uint16_t on, uint16_t off);
+  Pca9685 _pca;
+  bool _begun = false;
+  SuperBitError _lastError = SuperBitError::Ok;
+  SuperBit_DCMotor _motors[4];
 };
 
 #endif
