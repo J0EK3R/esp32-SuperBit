@@ -27,6 +27,18 @@
 #define M4 4
 #endif
 
+// Servo outputs S1..S8 (PCA9685 channels 0..7); 1-based like M1..M4.
+#ifndef S1
+#define S1 1
+#define S2 2
+#define S3 3
+#define S4 4
+#define S5 5
+#define S6 6
+#define S7 7
+#define S8 8
+#endif
+
 class SuperBit;
 
 /** Everything that can be configured when the board is started. */
@@ -58,6 +70,42 @@ class SuperBit_DCMotor {
   friend class SuperBit;
   SuperBit* _owner = nullptr;  ///< board that owns this handle; nullptr = not connected
   uint8_t _index = 0;          ///< 0..3 for M1..M4
+};
+
+/**
+ * One servo output (S1..S8). Pulses are 0.6 .. 2.4 ms; the board must run at 50 Hz
+ * (24..400 Hz are accepted, anything else returns WrongFrequency).
+ */
+class SuperBit_Servo {
+ public:
+  /** Creates an unconnected handle; SuperBit::getServo() hands out connected ones. */
+  SuperBit_Servo() {}
+
+  /** Positional servo, 0..180 degrees (clamped). Pulse 600 + 10 * angle microseconds. */
+  SuperBitError angle180(float degrees);
+
+  /** Positional servo with 270 degree range, 0..270 degrees (clamped), scaled to the 180 degree pulse range. */
+  SuperBitError angle270(float degrees);
+
+  /**
+   * Continuous rotation servo ("360 degree"). `speed` 0..90 (clamped) is the distance from the
+   * stop pulse (centre 86 degrees, 1460 us); SERVO_STOP ignores it.
+   */
+  SuperBitError spin360(SuperBitServoDir dir, float speed);
+
+  /**
+   * Continuous rotation servo with the centre moved to 110 degrees (1700 us), for servos that
+   * do not stop at 86. The reverse pulse is limited to 2400 us.
+   */
+  SuperBitError spin360Rotatable(SuperBitServoDir dir, float speed);
+
+  /** Switches the output off (no pulses, the servo is free). */
+  SuperBitError off();
+
+ private:
+  friend class SuperBit;
+  SuperBit* _owner = nullptr;
+  uint8_t _index = 0;  ///< 0..7 = PCA9685 channel
 };
 
 /** The Super:bit board. Not copyable: motor handles point back to their board. */
@@ -93,6 +141,9 @@ class SuperBit {
   /** Motor handle for M1..M4; nullptr for other numbers. Valid before begin(). */
   SuperBit_DCMotor* getMotor(uint8_t n);
 
+  /** Servo handle for S1..S8; nullptr for other numbers. Valid before begin(). */
+  SuperBit_Servo* getServo(uint8_t n);
+
   /** Runs two motors one after the other (speed -255..255 each); returns the first error. */
   SuperBitError runMotors(uint8_t m1, int16_t s1, uint8_t m2, int16_t s2);
 
@@ -111,11 +162,14 @@ class SuperBit {
 
  private:
   friend class SuperBit_DCMotor;
+  friend class SuperBit_Servo;
 
   /** Remembers `e` as last error when it is not Ok and passes it through. */
   SuperBitError note(SuperBitError e);
   /** Writes a channel group after checking begin(); records errors. */
   SuperBitError writeGroup(uint8_t first, const SuperBitPwm* values, uint8_t count);
+  /** Sends a servo pulse of `us` microseconds on channel `index` (checks the PWM frequency). */
+  SuperBitError servoPulse(uint8_t index, float us);
   /** Drives DC motor `index` (0..3) with signed duty -4095..4095. */
   SuperBitError motorDrive(uint8_t index, int16_t duty);
 
@@ -124,6 +178,7 @@ class SuperBit {
   bool _begun = false;
   SuperBitError _lastError = SuperBitError::Ok;
   SuperBit_DCMotor _motors[4];
+  SuperBit_Servo _servos[8];
 };
 
 #endif

@@ -48,4 +48,11 @@ enum SuperBitPort : uint8_t {
   PORT_P5P11 = 6
 };
 
+/** Direction argument of the continuous rotation servos (original `enPos`). */
+enum SuperBitServoDir : uint8_t {
+  SERVO_FORWARD = 1,
+  SERVO_REVERSE = 2,
+  SERVO_STOP = 3
+};
+
 #endif
