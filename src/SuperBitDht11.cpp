@@ -1,5 +1,8 @@
 /*
  * SuperBitDht11.cpp - DHT11 capture and decoding (see SuperBitDht11.h).
+ *
+ * Ported in behaviour from the Yahboom MakeCode driver SuperBitLibV2 (MIT, Copyright (C)
+ * 2010-2019 Shenzhen Yahboom Tech); the timing code is new.
  */
 #include "SuperBitDht11.h"
 

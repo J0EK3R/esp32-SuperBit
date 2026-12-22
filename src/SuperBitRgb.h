@@ -5,6 +5,9 @@
  * maths and effects are pure code (host tested); only SuperBitWs2812_esp32.cpp talks to the
  * RMT hardware. Pixels are kept as logical RGB and converted to the wire byte order and
  * brightness in show(), so setBrightness() also affects pixels that were set earlier.
+ *
+ * Ported from the Yahboom MakeCode drivers SuperBitLib / SuperBitLibV2 (MIT, Copyright (C)
+ * 2010-2019 Shenzhen Yahboom Tech), which use a 4 LED pxt-neopixel strip on P12.
  */
 #ifndef SUPERBIT_RGB_H
 #define SUPERBIT_RGB_H

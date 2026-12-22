@@ -8,6 +8,9 @@
  *   - mPython (Labplus),  arduino-esp32 variant "mpython"  (no P12!)
  *   - Banana Pi BPI-BIT,  arduino-esp32 variant "bpi-bit"
  * Features whose pins are missing or unsuitable report an error instead of crashing.
+ *
+ * The port numbering (P4P6, P1P2, P0P3, P10P9, P7P8, P5P11) is taken from the Yahboom MakeCode
+ * driver SuperBitLibV2 (MIT, Copyright (C) 2010-2019 Shenzhen Yahboom Tech).
  */
 #ifndef SUPERBIT_PINS_H
 #define SUPERBIT_PINS_H
